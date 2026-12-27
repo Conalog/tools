@@ -1,6 +1,24 @@
 # Conalog tools
 
-Conalog 운영 도구의 공개 설치 진입점을 제공한다. 각 도구의 소스 저장소와 릴리스가 실제 바이너리, 버전과 체크섬을 소유한다.
+Conalog 운영 도구의 공개 설치 진입점을 제공한다.
+
+## context-base
+
+위키 전송 CLI다. 설치 시 관리자 권한, GitHub 로그인, GitHub CLI, Go가 필요 없다. [context-base-v0.1.0](https://github.com/Conalog/tools/releases/tag/context-base-v0.1.0)의 바이너리와 `checksums.txt`를 내려받고 SHA-256이 일치하면 설치하거나 기존 파일을 교체한다.
+
+**macOS / Linux (amd64, arm64)**
+
+```sh
+curl -q -fsSL --proto '=https' --proto-redir '=https' https://raw.githubusercontent.com/Conalog/tools/main/install-context-base.sh | sh
+```
+
+**Windows (amd64, PowerShell과 curl.exe)**
+
+```powershell
+irm -MaximumRedirection 0 https://raw.githubusercontent.com/Conalog/tools/main/install-context-base.ps1 | iex
+```
+
+설치 프로그램은 PATH를 변경하지 않는다. 전체 경로로 바로 실행할 수 있다. macOS와 Linux에서는 `"$HOME/.local/bin/context-base"`, PowerShell에서는 `& "$HOME/.local/bin/context-base.exe"`를 사용한다.
 
 ## edge-access
 
