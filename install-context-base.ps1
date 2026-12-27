@@ -7,26 +7,38 @@
         throw 'Windows amd64 is required.'
     }
 
-    $release = 'https://github.com/Conalog/tools/releases/download/context-base-v0.1.0'
+    $releases = 'https://github.com/Conalog/tools/releases/download'
+    $release = "$releases/context-base-v0.2.0"
     $asset = 'context-base_windows_amd64.exe'
     $binDir = Join-Path $HOME '.local/bin'
     $target = Join-Path $binDir 'context-base.exe'
     $tmp = Join-Path $binDir ([IO.Path]::GetRandomFileName())
     [IO.Directory]::CreateDirectory($tmp) | Out-Null
-    try {
-        foreach ($name in 'checksums.txt', $asset) {
-            curl.exe -q -fsSL --proto '=https' --proto-redir '=https' -o (Join-Path $tmp $name) "$release/$name"
-            if ($LASTEXITCODE -ne 0) { throw "Download failed for $name" }
-        }
-
-        $file = Join-Path $tmp $asset
+    function Get-ReleaseHash($url) {
+        curl.exe -q -fsSL --proto '=https' --proto-redir '=https' -o (Join-Path $tmp 'checksums.txt') "$url/checksums.txt"
+        if ($LASTEXITCODE -ne 0) { throw 'Download failed for checksums.txt' }
         $entries = @(Get-Content -LiteralPath (Join-Path $tmp 'checksums.txt') |
             Where-Object { ($_ -split '\s+')[1] -ceq $asset })
         $pattern = '^([0-9a-fA-F]{64})  ' + [regex]::Escape($asset) + '$'
         if ($entries.Count -ne 1 -or $entries[0] -cnotmatch $pattern) {
             throw "Invalid checksum entry for $asset"
         }
-        $expected = $Matches[1]
+        return $Matches[1]
+    }
+    try {
+        $expected = Get-ReleaseHash $release
+        if ([IO.File]::Exists($target)) {
+            if ([IO.File]::GetAttributes($target) -band [IO.FileAttributes]::ReparsePoint) {
+                throw "Refusing to replace a link: $target"
+            }
+            $installed = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
+            if ($installed -ne $expected -and $installed -ne (Get-ReleaseHash "$releases/context-base-v0.1.0")) {
+                throw "Keeping unrecognized file: $target"
+            }
+        }
+        $file = Join-Path $tmp $asset
+        curl.exe -q -fsSL --proto '=https' --proto-redir '=https' -o $file "$release/$asset"
+        if ($LASTEXITCODE -ne 0) { throw "Download failed for $asset" }
         if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $expected) {
             throw "SHA-256 mismatch for $asset"
         }

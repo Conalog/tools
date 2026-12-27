@@ -4,7 +4,9 @@ Conalog 운영 도구의 공개 설치 진입점을 제공한다.
 
 ## context-base
 
-위키 전송 CLI다. 설치 시 관리자 권한, GitHub 로그인, GitHub CLI, Go가 필요 없다. [context-base-v0.1.0](https://github.com/Conalog/tools/releases/tag/context-base-v0.1.0)의 바이너리와 `checksums.txt`를 내려받고 SHA-256이 일치하면 설치하거나 기존 파일을 교체한다.
+Context Base MCP만 연결하면 된다. 파일을 전송할 때 에이전트가 CLI 설치 여부를 확인한다. CLI가 없으면 자동으로 설치하고 v0.1.0이면 [v0.2.0](https://github.com/Conalog/tools/releases/tag/context-base-v0.2.0)으로 갱신한다. 에이전트는 MCP가 발급한 일회용 전송권을 `context-base transfer FILE`의 표준 입력으로 전달해 파일 한 개를 전송한다. CLI에 별도 인증 설정은 필요 없다.
+
+설치 명령은 아래와 같다. 관리자 권한, GitHub 로그인, GitHub CLI, Go가 필요 없다. 설치기는 릴리스의 `checksums.txt`와 바이너리의 SHA-256을 대조한다. 설치 경로에 심볼릭 링크나 사용자 래퍼 등 공식 바이너리로 확인할 수 없는 파일이 있으면 그대로 두고 중단한다.
 
 **macOS / Linux (amd64, arm64)**
 

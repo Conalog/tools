@@ -19,7 +19,8 @@ case "$(uname -m)" in
     *) fail "Unsupported CPU. Use amd64 or arm64." ;;
 esac
 
-release=https://github.com/Conalog/tools/releases/download/context-base-v0.1.0
+releases=https://github.com/Conalog/tools/releases/download
+release=$releases/context-base-v0.2.0
 asset=context-base_${os}_${arch}
 bin_dir=${HOME:?}/.local/bin
 target=$bin_dir/context-base
@@ -27,30 +28,42 @@ mkdir -p "$bin_dir"
 [ ! -L "$target" ] || fail "Refusing to replace a symlink: $target"
 if [ -e "$target" ]; then
     [ -f "$target" ] || fail "Not a regular file: $target"
-    [ "$(head -c 2 "$target" | od -An -tx1 | tr -d '[:space:]')" != 2321 ] || fail "Keeping existing launcher: $target"
 fi
 tmp=$(mktemp -d "$bin_dir/.context-base.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 trap 'exit 1' HUP INT TERM
 
-curl -q -fsSL --proto '=https' --proto-redir '=https' -o "$tmp/checksums.txt" "$release/checksums.txt"
-curl -q -fsSL --proto '=https' --proto-redir '=https' -o "$tmp/$asset" "$release/$asset"
-
-expected=$(awk -v asset="$asset" '
+release_hash() {
+    curl -q -fsSL --proto '=https' --proto-redir '=https' -o "$tmp/checksums.txt" "$1/checksums.txt" || exit 1
+    awk -v asset="$asset" '
     $2 == asset {
         count++
         if (length($1) == 64 && $1 ~ /^[[:xdigit:]]+$/ && $0 == $1 "  " asset)
             hash = tolower($1)
     }
     END { if (count != 1 || hash == "") exit 1; print hash }
-' "$tmp/checksums.txt") || fail "Invalid checksum entry for $asset"
+' "$tmp/checksums.txt"
+}
 
-if command -v sha256sum >/dev/null 2>&1; then
-    actual=$(sha256sum < "$tmp/$asset")
-else
-    actual=$(shasum -a 256 < "$tmp/$asset")
+file_hash() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        actual=$(sha256sum < "$1") || exit 1
+    else
+        actual=$(shasum -a 256 < "$1") || exit 1
+    fi
+    printf '%s\n' "${actual%% *}"
+}
+
+expected=$(release_hash "$release") || fail "Invalid checksum entry for $asset"
+if [ -f "$target" ]; then
+    installed=$(file_hash "$target")
+    if [ "$installed" != "$expected" ]; then
+        previous=$(release_hash "$releases/context-base-v0.1.0") || fail "Cannot verify existing CLI"
+        [ "$installed" = "$previous" ] || fail "Keeping unrecognized file: $target"
+    fi
 fi
-[ "${actual%% *}" = "$expected" ] || fail "SHA-256 mismatch for $asset"
+curl -q -fsSL --proto '=https' --proto-redir '=https' -o "$tmp/$asset" "$release/$asset"
+[ "$(file_hash "$tmp/$asset")" = "$expected" ] || fail "SHA-256 mismatch for $asset"
 
 chmod 755 "$tmp/$asset"
 mv -f "$tmp/$asset" "$target"
